@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>學生總成績與平均計算器</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Noto Sans TC", Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 30px;
+      background: #f5f7fb;
+      color: #1f2937;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+      padding: 28px;
+    }
+
+    h1 {
+      margin-top: 0;
+      font-size: 30px;
+    }
+
+    p.desc {
+      color: #4b5563;
+      margin-bottom: 24px;
+      line-height: 1.6;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-add {
+      background: #2563eb;
+      color: white;
+    }
+
+    .btn-add:hover {
+      background: #1d4ed8;
+    }
+
+    .btn-calc {
+      background: #059669;
+      color: white;
+    }
+
+    .btn-calc:hover {
+      background: #047857;
+    }
+
+    .btn-clear {
+      background: #dc2626;
+      color: white;
+    }
+
+    .btn-clear:hover {
+      background: #b91c1c;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 12px;
+      margin-bottom: 24px;
+    }
+
+    thead {
+      background: #e5edff;
+    }
+
+    th, td {
+      padding: 14px 10px;
+      text-align: center;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+
+    .btn-delete {
+      background: #ef4444;
+      color: white;
+      padding: 8px 12px;
+      border-radius: 8px;
+    }
+
+    .btn-delete:hover {
+      background: #dc2626;
+    }
+
+    .result-box {
+      background: #f8fafc;
+      border: 1px solid #dbeafe;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .result-box h2 {
+      margin-top: 0;
+      font-size: 22px;
+    }
+
+    .result-item {
+      margin: 10px 0;
+      font-size: 17px;
+    }
+
+    .highlight {
+      font-weight: bold;
+      color: #1d4ed8;
+    }
+
+    .process-box {
+      background: #fcfcff;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .process-box h2 {
+      margin-top: 0;
+    }
+
+    .process-step {
+      padding: 12px;
+      border-radius: 10px;
+      background: #f9fafb;
+      margin-bottom: 12px;
+      line-height: 1.7;
+    }
+
+    .empty-note {
+      color: #6b7280;
+    }
+
+    @media (max-width: 768px) {
+      body {
+        padding: 16px;
+      }
+
+      .container {
+        padding: 18px;
+      }
+
+      th, td {
+        padding: 10px 6px;
+        font-size: 14px;
+      }
+
+      button {
+        width: 100%;
+      }
+
+      .toolbar {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>學生總成績與平均計算器</h1>
+    <p class="desc">
+      請輸入每一門課的「課程名稱、學分、成績」。<br>
+      系統會依照 <strong>加權平均</strong> 公式計算：<br>
+      <strong>平均成績 = 所有（學分 × 成績）總和 ÷ 總學分</strong><br>
+      並顯示到 <strong>小數點後第 5 位</strong>。
+    </p>
+
+    <div class="toolbar">
+      <button class="btn-add" onclick="addRow()">＋ 新增一門課</button>
+      <button class="btn-calc" onclick="calculateGrades()">計算成績</button>
+      <button class="btn-clear" onclick="clearAllRows()">清空全部</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 40%;">課程名稱</th>
+          <th style="width: 20%;">學分</th>
+          <th style="width: 20%;">成績</th>
+          <th style="width: 20%;">操作</th>
+        </tr>
+      </thead>
+      <tbody id="courseTableBody"></tbody>
+    </table>
+
+    <div class="result-box">
+      <h2>計算結果</h2>
+      <div class="result-item">總學分：<span class="highlight" id="totalCredits">0</span></div>
+      <div class="result-item">總加權成績：<span class="highlight" id="totalWeightedScore">0</span></div>
+      <div class="result-item">平均成績：<span class="highlight" id="averageScore">0.00000</span></div>
+    </div>
+
+    <div class="process-box">
+      <h2>計算過程</h2>
+      <div id="calculationProcess" class="empty-note">尚未計算，請先輸入資料後按「計算成績」。</div>
+    </div>
+  </div>
+
+  <script>
+    const tableBody = document.getElementById("courseTableBody");
+
+    function addRow(course = "", credits = "", score = "") {
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td><input type="text" placeholder="例如：解剖學" value="${course}"></td>
+        <td><input type="number" placeholder="例如：3" min="0" step="0.5" value="${credits}"></td>
+        <td><input type="number" placeholder="例如：85" min="0" max="100" step="0.01" value="${score}"></td>
+        <td><button class="btn-delete" onclick="deleteRow(this)">刪除</button></td>
+      `;
+      tableBody.appendChild(row);
+    }
+
+    function deleteRow(button) {
+      const row = button.closest("tr");
+      row.remove();
+    }
+
+    function clearAllRows() {
+      tableBody.innerHTML = "";
+      document.getElementById("totalCredits").textContent = "0";
+      document.getElementById("totalWeightedScore").textContent = "0";
+      document.getElementById("averageScore").textContent = "0.00000";
+      document.getElementById("calculationProcess").innerHTML =
+        '<div class="empty-note">尚未計算，請先輸入資料後按「計算成績」。</div>';
+      addDefaultRows();
+    }
+
+    function calculateGrades() {
+      const rows = tableBody.querySelectorAll("tr");
+      let totalCredits = 0;
+      let totalWeightedScore = 0;
+      let processHTML = "";
+
+      let validCount = 0;
+
+      rows.forEach((row, index) => {
+        const inputs = row.querySelectorAll("input");
+        const courseName = inputs[0].value.trim();
+        const credits = parseFloat(inputs[1].value);
+        const score = parseFloat(inputs[2].value);
+
+        if (courseName !== "" && !isNaN(credits) && !isNaN(score)) {
+          const weighted = credits * score;
+          totalCredits += credits;
+          totalWeightedScore += weighted;
+          validCount++;
+
+          processHTML += `
+            <div class="process-step">
+              <strong>第 ${validCount} 門課：${courseName}</strong><br>
+              學分 = ${credits}<br>
+              成績 = ${score}<br>
+              這門課的加權成績 = 學分 × 成績 = ${credits} × ${score} = <strong>${weighted}</strong>
+            </div>
+          `;
+        }
+      });
+
+      if (validCount === 0) {
+        document.getElementById("totalCredits").textContent = "0";
+        document.getElementById("totalWeightedScore").textContent = "0";
+        document.getElementById("averageScore").textContent = "0.00000";
+        document.getElementById("calculationProcess").innerHTML =
+          '<div class="empty-note">請至少輸入一筆完整的課程資料。</div>';
+        return;
+      }
+
+      const average = totalCredits === 0 ? 0 : totalWeightedScore / totalCredits;
+
+      processHTML += `
+        <div class="process-step">
+          <strong>總學分計算</strong><br>
+          將所有課程的學分相加 = <strong>${totalCredits}</strong>
+        </div>
+
+        <div class="process-step">
+          <strong>總加權成績計算</strong><br>
+          將所有課程的（學分 × 成績）相加 = <strong>${totalWeightedScore}</strong>
+        </div>
+
+        <div class="process-step">
+          <strong>平均成績計算</strong><br>
+          平均成績 = 總加權成績 ÷ 總學分<br>
+          = ${totalWeightedScore} ÷ ${totalCredits}<br>
+          = <strong>${average.toFixed(5)}</strong>
+        </div>
+      `;
+
+      document.getElementById("totalCredits").textContent = totalCredits;
+      document.getElementById("totalWeightedScore").textContent = totalWeightedScore;
+      document.getElementById("averageScore").textContent = average.toFixed(5);
+      document.getElementById("calculationProcess").innerHTML = processHTML;
+    }
+
+    function addDefaultRows() {
+      addRow("國文", "2", "88");
+      addRow("英文", "2", "91");
+      addRow("解剖學", "3", "84");
+    }
+
+    addDefaultRows();
+  </script>
+</body>
+</html>
